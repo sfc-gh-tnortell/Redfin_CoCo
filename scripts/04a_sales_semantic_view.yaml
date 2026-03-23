@@ -1,0 +1,512 @@
+name: sales_listings_view
+description: "Sales listings analysis covering for-sale properties, pricing, deals, agent performance, and market trends across WA, OR, and CA."
+
+tables:
+  - name: listings
+    description: "For-sale residential property listings with pricing, location, and property attributes."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: LISTINGS
+    dimensions:
+      - name: listing_id
+        description: "Unique identifier for the listing"
+        expr: LISTING_ID
+        data_type: NUMBER
+        unique: true
+      - name: property_type
+        synonyms: ["home type", "property category"]
+        description: "Type of property (Single Family Residential, Condo/Co-op, Townhouse, etc.)"
+        expr: PROPERTY_TYPE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Single Family Residential", "Condo/Co-op", "Townhouse", "Multi-Family (2-4 Unit)", "Manufactured/Mobile"]
+      - name: search_status
+        synonyms: ["listing status", "status"]
+        description: "Current status of the listing: Active, Pending, or Sold"
+        expr: SEARCH_STATUS
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Active", "Pending", "Sold"]
+      - name: city
+        description: "City where the property is located"
+        expr: CITY
+        data_type: VARCHAR
+        sample_values: ["Seattle", "Portland", "San Francisco", "Los Angeles", "San Diego", "San Jose", "Sacramento", "Oakland", "Irvine", "Vancouver"]
+      - name: county
+        description: "County where the property is located"
+        expr: COUNTY
+        data_type: VARCHAR
+        sample_values: ["King", "Alameda", "Contra Costa", "Clark", "Clackamas", "Jackson", "Benton", "Deschutes", "Lane", "Fresno"]
+      - name: state_code
+        synonyms: ["state"]
+        description: "Two-letter state code (WA, OR, CA)"
+        expr: STATE_CODE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["WA", "OR", "CA"]
+      - name: zip
+        synonyms: ["zip code", "postal code"]
+        description: "5-digit ZIP code"
+        expr: ZIP
+        data_type: VARCHAR
+        sample_values: ["90401", "92103", "94401", "93103", "95110", "90803", "94306", "90066"]
+      - name: full_address
+        synonyms: ["address"]
+        description: "Full street address of the property"
+        expr: FULL_ADDRESS
+        data_type: VARCHAR
+      - name: listing_agent_name
+        synonyms: ["listing agent", "seller agent"]
+        description: "Name of the listing agent"
+        expr: LISTING_AGENT_NAME
+        data_type: VARCHAR
+      - name: selling_agent_name
+        synonyms: ["buyer agent", "selling agent"]
+        description: "Name of the selling/buyer agent"
+        expr: SELLING_AGENT_NAME
+        data_type: VARCHAR
+      - name: listing_broker_name
+        synonyms: ["brokerage", "listing office"]
+        description: "Name of the listing brokerage"
+        expr: LISTING_BROKER_NAME
+        data_type: VARCHAR
+        sample_values: ["Keller Williams", "Coldwell Banker", "John L. Scott", "Windermere", "Redfin"]
+      - name: has_pool
+        description: "Whether the property has a pool"
+        expr: HAS_POOL
+        data_type: BOOLEAN
+      - name: has_view
+        description: "Whether the property has a view"
+        expr: HAS_VIEW
+        data_type: BOOLEAN
+      - name: has_garage
+        description: "Whether the property has a garage"
+        expr: HAS_GARAGE
+        data_type: BOOLEAN
+      - name: is_new_construction
+        synonyms: ["new build", "newly built"]
+        description: "Whether this is a new construction property"
+        expr: IS_NEW_CONSTRUCTION
+        data_type: BOOLEAN
+      - name: has_floor_plan
+        description: "Whether the listing has a floor plan document"
+        expr: HAS_FLOOR_PLAN
+        data_type: BOOLEAN
+      - name: has_virtual_tour
+        synonyms: ["3D tour", "virtual walkthrough"]
+        description: "Whether the listing has a virtual tour"
+        expr: HAS_VIRTUAL_TOUR
+        data_type: BOOLEAN
+      - name: latitude
+        description: "Latitude coordinate of the property"
+        expr: LATITUDE
+        data_type: FLOAT
+      - name: longitude
+        description: "Longitude coordinate of the property"
+        expr: LONGITUDE
+        data_type: FLOAT
+    time_dimensions:
+      - name: listing_date
+        synonyms: ["listed date", "date listed"]
+        description: "Date when the property was listed"
+        expr: LISTING_DATE
+        data_type: DATE
+      - name: sale_date
+        synonyms: ["sold date", "closing date"]
+        description: "Date when the property was sold"
+        expr: SALE_DATE
+        data_type: DATE
+      - name: off_market_date
+        description: "Date when the listing went off market"
+        expr: OFF_MARKET_DATE
+        data_type: DATE
+      - name: last_price_reduction_date
+        synonyms: ["price drop date"]
+        description: "Date of the last price reduction"
+        expr: LAST_PRICE_REDUCTION_DATE
+        data_type: DATE
+    facts:
+      - name: list_price
+        synonyms: ["asking price", "price"]
+        description: "Current listing price of the property"
+        expr: LIST_PRICE
+        data_type: NUMBER
+      - name: sale_price
+        synonyms: ["sold price", "closing price"]
+        description: "Final sale price of the property (NULL if not sold)"
+        expr: SALE_PRICE
+        data_type: NUMBER
+      - name: original_price
+        synonyms: ["original list price"]
+        description: "Original listing price before any reductions"
+        expr: ORIGINAL_PRICE
+        data_type: NUMBER
+      - name: price_per_sq_ft
+        synonyms: ["price per square foot", "$/sqft"]
+        description: "List price divided by square footage"
+        expr: PRICE_PER_SQ_FT
+        data_type: FLOAT
+      - name: approx_sq_ft
+        synonyms: ["square footage", "sqft", "size"]
+        description: "Approximate square footage of the property"
+        expr: APPROX_SQ_FT
+        data_type: NUMBER
+      - name: num_bedrooms
+        synonyms: ["beds", "bedrooms"]
+        description: "Number of bedrooms"
+        expr: NUM_BEDROOMS
+        data_type: NUMBER
+      - name: num_bathrooms
+        synonyms: ["baths", "bathrooms"]
+        description: "Number of bathrooms"
+        expr: NUM_BATHROOMS
+        data_type: FLOAT
+      - name: year_built
+        description: "Year the property was built"
+        expr: YEAR_BUILT
+        data_type: NUMBER
+      - name: lot_sq_ft
+        synonyms: ["lot size"]
+        description: "Lot size in square feet"
+        expr: LOT_SQ_FT
+        data_type: NUMBER
+      - name: num_pictures
+        synonyms: ["photo count", "number of photos"]
+        description: "Number of listing photos"
+        expr: NUM_PICTURES
+        data_type: NUMBER
+      - name: days_on_market
+        synonyms: ["DOM", "time on market"]
+        description: "Number of days the listing has been on the market"
+        expr: "DATEDIFF('day', LISTING_DATE, COALESCE(SALE_DATE, OFF_MARKET_DATE, CURRENT_DATE()))"
+        data_type: NUMBER
+      - name: price_reduction_amount
+        synonyms: ["price drop"]
+        description: "Amount the price was reduced from original"
+        expr: "ORIGINAL_PRICE - LIST_PRICE"
+        data_type: NUMBER
+      - name: price_reduction_pct
+        synonyms: ["price drop percentage"]
+        description: "Percentage price was reduced from original"
+        expr: "CASE WHEN ORIGINAL_PRICE > 0 THEN ROUND((ORIGINAL_PRICE - LIST_PRICE) / ORIGINAL_PRICE * 100, 2) ELSE 0 END"
+        data_type: FLOAT
+      - name: sale_to_list_ratio
+        description: "Ratio of sale price to list price (1.0 means sold at asking)"
+        expr: "CASE WHEN LIST_PRICE > 0 AND SALE_PRICE IS NOT NULL THEN ROUND(SALE_PRICE / LIST_PRICE, 4) ELSE NULL END"
+        data_type: FLOAT
+    metrics:
+      - name: total_listings
+        synonyms: ["listing count", "number of listings", "inventory"]
+        description: "Total number of listings"
+        expr: "COUNT(*)"
+      - name: active_listings
+        synonyms: ["active inventory"]
+        description: "Number of currently active listings"
+        expr: "COUNT_IF(SEARCH_STATUS = 'Active')"
+      - name: sold_listings
+        synonyms: ["homes sold", "closed sales"]
+        description: "Number of sold listings"
+        expr: "COUNT_IF(SEARCH_STATUS = 'Sold')"
+      - name: median_list_price
+        synonyms: ["median price", "median asking price"]
+        description: "Median listing price"
+        expr: "MEDIAN(LIST_PRICE)"
+      - name: avg_list_price
+        synonyms: ["average price", "average asking price"]
+        description: "Average listing price"
+        expr: "AVG(LIST_PRICE)"
+      - name: median_sale_price
+        synonyms: ["median sold price"]
+        description: "Median sale price for sold properties"
+        expr: "MEDIAN(SALE_PRICE)"
+      - name: avg_price_per_sqft
+        synonyms: ["average price per square foot"]
+        description: "Average price per square foot"
+        expr: "AVG(PRICE_PER_SQ_FT)"
+      - name: avg_days_on_market
+        synonyms: ["average DOM", "average time on market"]
+        description: "Average days on market"
+        expr: "AVG(DATEDIFF('day', LISTING_DATE, COALESCE(SALE_DATE, OFF_MARKET_DATE, CURRENT_DATE())))"
+      - name: avg_sale_to_list_ratio
+        description: "Average ratio of sale price to list price"
+        expr: "AVG(CASE WHEN LIST_PRICE > 0 AND SALE_PRICE IS NOT NULL THEN SALE_PRICE / LIST_PRICE END)"
+      - name: total_listings_value
+        synonyms: ["total portfolio value"]
+        description: "Sum of all listing prices"
+        expr: "SUM(LIST_PRICE)"
+      - name: total_sales_volume
+        synonyms: ["total sold volume"]
+        description: "Sum of all sale prices"
+        expr: "SUM(SALE_PRICE)"
+      - name: pct_with_price_reduction
+        synonyms: ["price drop rate"]
+        description: "Percentage of listings with a price reduction"
+        expr: "ROUND(COUNT_IF(ORIGINAL_PRICE > LIST_PRICE) * 100.0 / NULLIF(COUNT(*), 0), 2)"
+      - name: pct_sold_above_asking
+        description: "Percentage of sold listings that sold above asking price"
+        expr: "ROUND(COUNT_IF(SALE_PRICE > LIST_PRICE AND SEARCH_STATUS = 'Sold') * 100.0 / NULLIF(COUNT_IF(SEARCH_STATUS = 'Sold'), 0), 2)"
+    filters:
+      - name: active_only
+        description: "Only active listings"
+        expr: "SEARCH_STATUS = 'Active'"
+      - name: sold_only
+        description: "Only sold listings"
+        expr: "SEARCH_STATUS = 'Sold'"
+      - name: luxury
+        synonyms: ["high end", "premium"]
+        description: "Luxury listings priced over $2 million"
+        expr: "LIST_PRICE >= 2000000"
+
+  - name: deals
+    description: "Deal/transaction records with offer, close, and commission details."
+    base_table:
+      database: REDFIN_DEMO
+      schema: RDW
+      table: DEAL_FACT
+    dimensions:
+      - name: deal_id
+        description: "Unique deal identifier"
+        expr: DEAL_ID
+        data_type: NUMBER
+        unique: true
+      - name: redfin_deal_flag
+        description: "Whether this is a Redfin-represented deal"
+        expr: REDFIN_DEAL_FLAG
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Y", "N"]
+      - name: multiple_offers_flag
+        description: "Whether the deal had multiple offers"
+        expr: MULTIPLE_OFFERS_FLAG
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Y", "N"]
+      - name: deal_state_code
+        synonyms: ["deal state"]
+        description: "State where the deal property is located"
+        expr: PROPERTY_ADDRESS_STATE_CODE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["WA", "OR", "CA"]
+    time_dimensions:
+      - name: close_date
+        synonyms: ["closing date"]
+        description: "Date the deal closed"
+        expr: CLOSE_DATE
+        data_type: TIMESTAMP_NTZ
+      - name: submitted_date
+        description: "Date the offer was submitted"
+        expr: SUBMITTED_DATE
+        data_type: TIMESTAMP_NTZ
+      - name: accepted_date
+        description: "Date the offer was accepted"
+        expr: ACCEPTED_DATE
+        data_type: TIMESTAMP_NTZ
+      - name: pending_date
+        description: "Date the deal went pending"
+        expr: PENDING_DATE
+        data_type: TIMESTAMP_NTZ
+    facts:
+      - name: list_price_amount
+        description: "List price at time of deal"
+        expr: LIST_PRICE_AMOUNT
+        data_type: NUMBER
+      - name: offer_price_amount
+        synonyms: ["offer amount"]
+        description: "Offer price submitted"
+        expr: OFFER_PRICE_AMOUNT
+        data_type: NUMBER
+      - name: close_price_amount
+        synonyms: ["close price"]
+        description: "Final closing price"
+        expr: CLOSE_PRICE_AMOUNT
+        data_type: NUMBER
+      - name: sale_price_amount
+        description: "Sale price recorded for the deal"
+        expr: SALE_PRICE_AMOUNT
+        data_type: NUMBER
+      - name: deal_commission_amount
+        synonyms: ["commission"]
+        description: "Commission earned on the deal"
+        expr: DEAL_COMMISSION_AMOUNT
+        data_type: NUMBER
+      - name: revenue_amount
+        synonyms: ["revenue"]
+        description: "Revenue from the deal"
+        expr: REVENUE_AMOUNT
+        data_type: NUMBER
+    metrics:
+      - name: total_deals
+        description: "Total number of deals"
+        expr: "COUNT(*)"
+      - name: total_commission
+        description: "Total commission earned"
+        expr: "SUM(DEAL_COMMISSION_AMOUNT)"
+      - name: total_revenue
+        description: "Total revenue from deals"
+        expr: "SUM(REVENUE_AMOUNT)"
+      - name: avg_close_price
+        description: "Average closing price"
+        expr: "AVG(CLOSE_PRICE_AMOUNT)"
+      - name: avg_commission_per_deal
+        description: "Average commission per deal"
+        expr: "AVG(DEAL_COMMISSION_AMOUNT)"
+      - name: median_close_price
+        description: "Median closing price"
+        expr: "MEDIAN(CLOSE_PRICE_AMOUNT)"
+
+  - name: listing_dim
+    description: "Listing dimension table with agent, broker, and property attributes for analytical joins."
+    base_table:
+      database: REDFIN_DEMO
+      schema: RDW
+      table: LISTING_DIM
+    dimensions:
+      - name: listing_key
+        description: "Surrogate key for the listing dimension"
+        expr: LISTING_KEY
+        data_type: NUMBER
+        unique: true
+      - name: dim_listing_id
+        description: "Natural listing identifier"
+        expr: LISTING_ID
+        data_type: NUMBER
+      - name: dim_property_type
+        description: "Property type from the dimension table"
+        expr: PROPERTY_TYPE
+        data_type: VARCHAR
+      - name: dim_listing_agent_name
+        description: "Listing agent name from dimension"
+        expr: LISTING_AGENT_NAME
+        data_type: VARCHAR
+      - name: dim_selling_agent_name
+        description: "Selling agent name from dimension"
+        expr: SELLING_AGENT_NAME
+        data_type: VARCHAR
+      - name: dim_search_status
+        description: "Search status from dimension"
+        expr: SEARCH_STATUS
+        data_type: VARCHAR
+      - name: primary_market_name
+        synonyms: ["market", "market area"]
+        description: "Primary market area name"
+        expr: PRIMARY_MARKET_NAME
+        data_type: VARCHAR
+        sample_values: ["Los Angeles, CA", "Portland, OR", "Seattle, WA", "San Francisco, CA", "San Diego, CA"]
+      - name: dim_city
+        description: "City from dimension"
+        expr: CITY
+        data_type: VARCHAR
+        sample_values: ["Seattle", "Portland", "San Francisco", "Los Angeles", "San Diego"]
+      - name: dim_state_code
+        description: "State code from dimension"
+        expr: STATE_CODE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["WA", "OR", "CA"]
+
+relationships:
+  - name: deals_to_listing_dim
+    left_table: deals
+    right_table: listing_dim
+    relationship_columns:
+      - left_column: LISTING_KEY
+        right_column: LISTING_KEY
+
+verified_queries:
+  - name: active_listings_by_type_and_market
+    question: "How many active listings do we have by property type and market?"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT PROPERTY_TYPE, STATE_CODE, CITY, COUNT(*) AS ACTIVE_LISTINGS
+      FROM REDFIN_DEMO.ODS.LISTINGS
+      WHERE SEARCH_STATUS = 'Active'
+      GROUP BY PROPERTY_TYPE, STATE_CODE, CITY
+      ORDER BY ACTIVE_LISTINGS DESC
+
+  - name: stale_listings_over_90_days
+    question: "Which listings have been active for over 90 days and need price adjustments?"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT LISTING_ID, FULL_ADDRESS, CITY, STATE_CODE, LIST_PRICE, PROPERTY_TYPE,
+             DATEDIFF('day', LISTING_DATE, CURRENT_DATE()) AS DAYS_ON_MARKET
+      FROM REDFIN_DEMO.ODS.LISTINGS
+      WHERE SEARCH_STATUS = 'Active'
+        AND DATEDIFF('day', LISTING_DATE, CURRENT_DATE()) > 90
+      ORDER BY DAYS_ON_MARKET DESC
+
+  - name: avg_price_per_sqft_by_city
+    question: "What's the average price per square foot by city?"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT CITY, STATE_CODE,
+             ROUND(AVG(PRICE_PER_SQ_FT), 2) AS AVG_PRICE_PER_SQFT,
+             COUNT(*) AS NUM_LISTINGS
+      FROM REDFIN_DEMO.ODS.LISTINGS
+      WHERE PRICE_PER_SQ_FT IS NOT NULL
+      GROUP BY CITY, STATE_CODE
+      ORDER BY AVG_PRICE_PER_SQFT DESC
+
+  - name: sold_above_asking
+    question: "What's the average days on market for properties that sold above asking price?"
+    sql: |
+      SELECT PROPERTY_TYPE,
+             AVG(DATEDIFF('day', LISTING_DATE, SALE_DATE)) AS AVG_DAYS_ON_MARKET,
+             COUNT(*) AS NUM_SOLD_ABOVE_ASKING,
+             ROUND(AVG(SALE_PRICE - LIST_PRICE), 0) AS AVG_PREMIUM
+      FROM REDFIN_DEMO.ODS.LISTINGS
+      WHERE SEARCH_STATUS = 'Sold' AND SALE_PRICE > LIST_PRICE
+      GROUP BY PROPERTY_TYPE
+      ORDER BY AVG_DAYS_ON_MARKET
+
+  - name: luxury_listings_by_neighborhood
+    question: "Which neighborhoods have the highest concentration of luxury listings over $2M?"
+    sql: |
+      SELECT CITY, STATE_CODE, ZIP,
+             COUNT(*) AS LUXURY_LISTINGS,
+             ROUND(AVG(LIST_PRICE), 0) AS AVG_PRICE,
+             ROUND(AVG(APPROX_SQ_FT), 0) AS AVG_SQFT
+      FROM REDFIN_DEMO.ODS.LISTINGS
+      WHERE LIST_PRICE >= 2000000
+      GROUP BY CITY, STATE_CODE, ZIP
+      ORDER BY LUXURY_LISTINGS DESC
+      LIMIT 20
+
+  - name: agent_performance
+    question: "Which agents have the most active listings and what's their average time to close?"
+    sql: |
+      SELECT LISTING_AGENT_NAME,
+             COUNT(*) AS TOTAL_LISTINGS,
+             COUNT_IF(SEARCH_STATUS = 'Active') AS ACTIVE_LISTINGS,
+             COUNT_IF(SEARCH_STATUS = 'Sold') AS SOLD_LISTINGS,
+             AVG(CASE WHEN SEARCH_STATUS = 'Sold' THEN DATEDIFF('day', LISTING_DATE, SALE_DATE) END) AS AVG_DAYS_TO_CLOSE
+      FROM REDFIN_DEMO.ODS.LISTINGS
+      GROUP BY LISTING_AGENT_NAME
+      ORDER BY TOTAL_LISTINGS DESC
+      LIMIT 20
+
+  - name: fastest_selling_features
+    question: "What property features correlate with fastest sales in each market?"
+    sql: |
+      SELECT STATE_CODE, CITY,
+             AVG(CASE WHEN HAS_POOL THEN DATEDIFF('day', LISTING_DATE, SALE_DATE) END) AS AVG_DOM_WITH_POOL,
+             AVG(CASE WHEN HAS_VIEW THEN DATEDIFF('day', LISTING_DATE, SALE_DATE) END) AS AVG_DOM_WITH_VIEW,
+             AVG(CASE WHEN HAS_GARAGE THEN DATEDIFF('day', LISTING_DATE, SALE_DATE) END) AS AVG_DOM_WITH_GARAGE,
+             AVG(CASE WHEN IS_NEW_CONSTRUCTION THEN DATEDIFF('day', LISTING_DATE, SALE_DATE) END) AS AVG_DOM_NEW_CONSTRUCTION
+      FROM REDFIN_DEMO.ODS.LISTINGS
+      WHERE SEARCH_STATUS = 'Sold'
+      GROUP BY STATE_CODE, CITY
+      ORDER BY STATE_CODE, CITY
+
+  - name: total_closed_value_this_month
+    question: "What's the total value of listings that closed this month vs same month last year?"
+    sql: |
+      SELECT DATE_TRUNC('month', SALE_DATE) AS SALE_MONTH,
+             COUNT(*) AS CLOSED_DEALS,
+             SUM(SALE_PRICE) AS TOTAL_CLOSED_VALUE,
+             ROUND(AVG(SALE_PRICE), 0) AS AVG_SALE_PRICE
+      FROM REDFIN_DEMO.ODS.LISTINGS
+      WHERE SEARCH_STATUS = 'Sold' AND SALE_DATE IS NOT NULL
+      GROUP BY DATE_TRUNC('month', SALE_DATE)
+      ORDER BY SALE_MONTH DESC

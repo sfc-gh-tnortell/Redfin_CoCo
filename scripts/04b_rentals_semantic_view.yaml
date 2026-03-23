@@ -1,0 +1,449 @@
+name: rentals_view
+description: "Rental market analysis covering rental properties, unit types, availability, rental history, saved searches, and market aggregates across WA, OR, and CA."
+
+tables:
+  - name: rentals
+    description: "Rental properties with location, amenities, and management details."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: RENTALS
+    dimensions:
+      - name: rental_id
+        description: "Unique identifier for the rental property"
+        expr: RENTAL_ID
+        data_type: VARCHAR
+        unique: true
+      - name: property_name
+        synonyms: ["building name", "complex name"]
+        description: "Name of the rental property or complex"
+        expr: PROPERTY_NAME
+        data_type: VARCHAR
+      - name: full_street_address
+        synonyms: ["address"]
+        description: "Full street address of the rental"
+        expr: FULL_STREET_ADDRESS
+        data_type: VARCHAR
+      - name: display_city
+        synonyms: ["city"]
+        description: "City where the rental is located"
+        expr: DISPLAY_CITY
+        data_type: VARCHAR
+        sample_values: ["Seattle", "Portland", "San Francisco", "Los Angeles", "San Diego", "Sacramento", "Santa Monica", "Pasadena"]
+      - name: display_state
+        synonyms: ["state"]
+        description: "State where the rental is located"
+        expr: DISPLAY_STATE_OR_PROVINCE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["WA", "OR", "CA"]
+      - name: display_postal_code
+        synonyms: ["zip code", "zip"]
+        description: "Postal code of the rental"
+        expr: DISPLAY_POSTAL_CODE
+        data_type: VARCHAR
+      - name: rental_status
+        synonyms: ["status"]
+        description: "Current status of the rental property"
+        expr: STATUS
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Active", "Leased"]
+      - name: property_type
+        description: "Type of rental property"
+        expr: PROPERTY_TYPE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Apartment", "Townhome"]
+      - name: management_company
+        synonyms: ["property manager"]
+        description: "Name of the management company"
+        expr: MANAGEMENT_COMPANY
+        data_type: VARCHAR
+        sample_values: ["UDR Inc", "Greystar", "AvalonBay", "Equity Residential", "Lincoln Property"]
+      - name: community_amenities
+        description: "Community-level amenities available"
+        expr: COMMUNITY_AMENITIES
+        data_type: VARCHAR
+      - name: unit_amenities
+        description: "Unit-level amenities available"
+        expr: UNIT_AMENITIES
+        data_type: VARCHAR
+      - name: pet_policies
+        synonyms: ["pet friendly"]
+        description: "Pet policy details"
+        expr: PET_POLICIES
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Dogs and Cats Allowed", "Cats Only", "No Pets"]
+      - name: parking
+        description: "Parking details"
+        expr: PARKING
+        data_type: VARCHAR
+      - name: latitude
+        description: "Latitude of the rental property"
+        expr: LATITUDE
+        data_type: FLOAT
+      - name: longitude
+        description: "Longitude of the rental property"
+        expr: LONGITUDE
+        data_type: FLOAT
+    time_dimensions:
+      - name: date_available
+        description: "Date the rental becomes available"
+        expr: DATE_AVAILABLE
+        data_type: DATE
+    facts:
+      - name: year_built
+        description: "Year the rental property was built"
+        expr: YEAR_BUILT
+        data_type: NUMBER
+      - name: application_fee
+        description: "Application fee in dollars"
+        expr: APPLICATION_FEE
+        data_type: NUMBER
+    metrics:
+      - name: total_rental_properties
+        synonyms: ["rental count"]
+        description: "Total number of rental properties"
+        expr: "COUNT(*)"
+      - name: avg_application_fee
+        description: "Average application fee"
+        expr: "AVG(APPLICATION_FEE)"
+
+  - name: rental_unit_types
+    description: "Unit type configurations with bedroom/bath counts, rent ranges, and availability."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: RENTAL_UNIT_TYPES
+    dimensions:
+      - name: unit_type_id
+        description: "Unique identifier for the unit type"
+        expr: UNIT_TYPE_ID
+        data_type: VARCHAR
+      - name: unit_type_name
+        synonyms: ["unit type", "floor plan name"]
+        description: "Name of the unit type (e.g. Studio, 1BR Classic)"
+        expr: UNIT_TYPE_NAME
+        data_type: VARCHAR
+        sample_values: ["Studio", "1 Bedroom", "2 Bedroom"]
+      - name: unit_style
+        synonyms: ["style"]
+        description: "Style of the unit"
+        expr: STYLE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Traditional", "Open Floor Plan", "Garden"]
+      - name: unit_type_status
+        description: "Availability status of the unit type"
+        expr: STATUS
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Available", "Waitlist"]
+      - name: rut_rental_id
+        description: "Rental property ID this unit type belongs to"
+        expr: RENTAL_ID
+        data_type: VARCHAR
+    facts:
+      - name: bedrooms
+        synonyms: ["beds"]
+        description: "Number of bedrooms in this unit type"
+        expr: BEDROOMS
+        data_type: NUMBER
+      - name: full_baths
+        synonyms: ["bathrooms", "baths"]
+        description: "Number of full bathrooms"
+        expr: FULL_BATHS
+        data_type: NUMBER
+      - name: units_available
+        description: "Number of units available for this type"
+        expr: UNITS_AVAILABLE
+        data_type: NUMBER
+      - name: min_rent
+        synonyms: ["starting rent", "lowest rent"]
+        description: "Minimum monthly rent for this unit type"
+        expr: MIN_RENT
+        data_type: NUMBER
+      - name: max_rent
+        synonyms: ["highest rent"]
+        description: "Maximum monthly rent for this unit type"
+        expr: MAX_RENT
+        data_type: NUMBER
+      - name: min_sqft
+        synonyms: ["minimum square footage"]
+        description: "Minimum square footage for this unit type"
+        expr: MIN_SQFT
+        data_type: NUMBER
+      - name: max_sqft
+        synonyms: ["maximum square footage"]
+        description: "Maximum square footage for this unit type"
+        expr: MAX_SQFT
+        data_type: NUMBER
+      - name: deposit
+        synonyms: ["security deposit"]
+        description: "Security deposit amount"
+        expr: DEPOSIT
+        data_type: NUMBER
+    metrics:
+      - name: total_unit_types
+        description: "Total number of unit type configurations"
+        expr: "COUNT(*)"
+      - name: total_units_available
+        description: "Total units available across all types"
+        expr: "SUM(UNITS_AVAILABLE)"
+      - name: median_min_rent
+        synonyms: ["median rent"]
+        description: "Median minimum rent across unit types"
+        expr: "MEDIAN(MIN_RENT)"
+      - name: avg_min_rent
+        synonyms: ["average rent"]
+        description: "Average minimum rent across unit types"
+        expr: "AVG(MIN_RENT)"
+      - name: avg_deposit
+        description: "Average security deposit"
+        expr: "AVG(DEPOSIT)"
+      - name: avg_sqft
+        description: "Average square footage (midpoint of min/max)"
+        expr: "AVG((MIN_SQFT + MAX_SQFT) / 2.0)"
+      - name: rent_per_sqft
+        synonyms: ["rent per square foot"]
+        description: "Average rent per square foot"
+        expr: "AVG(CASE WHEN MIN_SQFT > 0 THEN MIN_RENT / MIN_SQFT END)"
+
+  - name: rental_units
+    description: "Individual rental unit instances with specific rent, floor, and availability."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: RENTAL_UNITS
+    dimensions:
+      - name: unit_id
+        description: "Unique identifier for the individual unit"
+        expr: UNIT_ID
+        data_type: VARCHAR
+      - name: unit_name
+        synonyms: ["unit number"]
+        description: "Name or number of the unit"
+        expr: UNIT_NAME
+        data_type: VARCHAR
+      - name: unit_status
+        description: "Current status of the unit"
+        expr: STATUS
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Available", "Pending", "Occupied"]
+      - name: ru_rental_id
+        description: "Rental property ID this unit belongs to"
+        expr: RENTAL_ID
+        data_type: VARCHAR
+    time_dimensions:
+      - name: unit_date_available
+        description: "Date when this specific unit becomes available"
+        expr: DATE_AVAILABLE
+        data_type: DATE
+    facts:
+      - name: unit_rent
+        synonyms: ["monthly rent"]
+        description: "Monthly rent for this specific unit"
+        expr: RENT
+        data_type: NUMBER
+      - name: unit_sqft
+        synonyms: ["unit size"]
+        description: "Square footage of this unit"
+        expr: SQFT
+        data_type: NUMBER
+      - name: unit_deposit
+        description: "Deposit for this unit"
+        expr: DEPOSIT
+        data_type: NUMBER
+      - name: unit_floor
+        description: "Floor number of the unit"
+        expr: FLOOR
+        data_type: NUMBER
+    metrics:
+      - name: total_individual_units
+        description: "Total number of individual rental units"
+        expr: "COUNT(*)"
+      - name: avg_unit_rent
+        description: "Average rent across individual units"
+        expr: "AVG(RENT)"
+      - name: median_unit_rent
+        description: "Median rent across individual units"
+        expr: "MEDIAN(RENT)"
+
+  - name: rental_aggregates
+    description: "Pre-aggregated rental market trends by region, period, and bedroom count."
+    base_table:
+      database: REDFIN_DEMO
+      schema: RA
+      table: RENTAL_AGGREGATES
+    dimensions:
+      - name: region_name
+        synonyms: ["city", "area"]
+        description: "Name of the geographic region"
+        expr: REGION_NAME
+        data_type: VARCHAR
+        sample_values: ["Los Angeles", "San Francisco", "San Diego", "Sacramento", "Eugene", "Los Angeles County", "Multnomah County", "Washington"]
+      - name: region_type
+        description: "Type of region (city, state, etc.)"
+        expr: REGION_TYPE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["city", "state"]
+      - name: agg_state_code
+        synonyms: ["state"]
+        description: "State code for the aggregate"
+        expr: STATE_CODE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["WA", "OR", "CA"]
+      - name: agg_bedrooms
+        synonyms: ["bedrooms", "beds"]
+        description: "Bedroom count for the aggregate"
+        expr: BEDROOMS
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Studio", "1", "2", "3", "4+"]
+      - name: frequency
+        description: "Frequency of the aggregate period (monthly, quarterly)"
+        expr: FREQUENCY
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["monthly"]
+    time_dimensions:
+      - name: period_begin
+        synonyms: ["start date", "period start"]
+        description: "Start date of the aggregation period"
+        expr: PERIOD_BEGIN
+        data_type: DATE
+      - name: period_end
+        synonyms: ["end date", "period end"]
+        description: "End date of the aggregation period"
+        expr: PERIOD_END
+        data_type: DATE
+    facts:
+      - name: median_asking_rent
+        synonyms: ["median rent"]
+        description: "Median asking rent for the period and region"
+        expr: MEDIAN_ASKING_RENT
+        data_type: FLOAT
+      - name: median_asking_rent_mom
+        synonyms: ["rent month over month change"]
+        description: "Month-over-month change in median asking rent"
+        expr: MEDIAN_ASKING_RENT_MOM
+        data_type: FLOAT
+      - name: median_asking_rent_yoy
+        synonyms: ["rent year over year change"]
+        description: "Year-over-year change in median asking rent"
+        expr: MEDIAN_ASKING_RENT_YOY
+        data_type: FLOAT
+      - name: median_asking_rent_ppsf
+        synonyms: ["rent per square foot"]
+        description: "Median asking rent per square foot"
+        expr: MEDIAN_ASKING_RENT_PPSF
+        data_type: FLOAT
+      - name: count_new_listings
+        synonyms: ["new rental listings"]
+        description: "Count of new rental listings in the period"
+        expr: COUNT_NEW_LISTINGS
+        data_type: NUMBER
+      - name: count_new_listings_yoy
+        description: "Year-over-year change in new listings count"
+        expr: COUNT_NEW_LISTINGS_YOY
+        data_type: FLOAT
+
+relationships:
+  - name: unit_types_to_rentals
+    left_table: rental_unit_types
+    right_table: rentals
+    relationship_columns:
+      - left_column: RENTAL_ID
+        right_column: RENTAL_ID
+  - name: units_to_rentals
+    left_table: rental_units
+    right_table: rentals
+    relationship_columns:
+      - left_column: RENTAL_ID
+        right_column: RENTAL_ID
+
+verified_queries:
+  - name: rental_markets_comparison
+    question: "Compare rental yield rates across our top rental markets"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT r.DISPLAY_CITY AS CITY, r.DISPLAY_STATE_OR_PROVINCE AS STATE,
+             COUNT(DISTINCT r.RENTAL_ID) AS NUM_PROPERTIES,
+             ROUND(AVG(rut.MIN_RENT), 0) AS AVG_MIN_RENT,
+             ROUND(AVG(rut.MAX_RENT), 0) AS AVG_MAX_RENT,
+             SUM(rut.UNITS_AVAILABLE) AS TOTAL_UNITS_AVAILABLE
+      FROM REDFIN_DEMO.ODS.RENTALS r
+      JOIN REDFIN_DEMO.ODS.RENTAL_UNIT_TYPES rut ON r.RENTAL_ID = rut.RENTAL_ID
+      GROUP BY r.DISPLAY_CITY, r.DISPLAY_STATE_OR_PROVINCE
+      ORDER BY AVG_MIN_RENT DESC
+
+  - name: rent_trends_by_bedroom
+    question: "Show me rental market trends by bedroom count over time"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT PERIOD_BEGIN, BEDROOMS, REGION_NAME, STATE_CODE,
+             MEDIAN_ASKING_RENT, MEDIAN_ASKING_RENT_YOY,
+             COUNT_NEW_LISTINGS
+      FROM REDFIN_DEMO.RA.RENTAL_AGGREGATES
+      WHERE REGION_TYPE = 'city'
+      ORDER BY PERIOD_BEGIN DESC, MEDIAN_ASKING_RENT DESC
+
+  - name: available_units_by_type
+    question: "How many units are available by bedroom count and state?"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT r.DISPLAY_STATE_OR_PROVINCE AS STATE,
+             rut.BEDROOMS,
+             COUNT(DISTINCT r.RENTAL_ID) AS NUM_PROPERTIES,
+             SUM(rut.UNITS_AVAILABLE) AS TOTAL_AVAILABLE,
+             ROUND(AVG(rut.MIN_RENT), 0) AS AVG_RENT,
+             ROUND(AVG(rut.MIN_SQFT), 0) AS AVG_SQFT
+      FROM REDFIN_DEMO.ODS.RENTALS r
+      JOIN REDFIN_DEMO.ODS.RENTAL_UNIT_TYPES rut ON r.RENTAL_ID = rut.RENTAL_ID
+      GROUP BY r.DISPLAY_STATE_OR_PROVINCE, rut.BEDROOMS
+      ORDER BY STATE, BEDROOMS
+
+  - name: rent_per_sqft_comparison
+    question: "What is the average rent per square foot by city?"
+    sql: |
+      SELECT r.DISPLAY_CITY AS CITY, r.DISPLAY_STATE_OR_PROVINCE AS STATE,
+             ROUND(AVG(CASE WHEN rut.MIN_SQFT > 0 THEN rut.MIN_RENT / rut.MIN_SQFT END), 2) AS AVG_RENT_PER_SQFT,
+             ROUND(AVG(rut.MIN_RENT), 0) AS AVG_RENT,
+             ROUND(AVG(rut.MIN_SQFT), 0) AS AVG_SQFT
+      FROM REDFIN_DEMO.ODS.RENTALS r
+      JOIN REDFIN_DEMO.ODS.RENTAL_UNIT_TYPES rut ON r.RENTAL_ID = rut.RENTAL_ID
+      WHERE rut.MIN_SQFT > 0
+      GROUP BY r.DISPLAY_CITY, r.DISPLAY_STATE_OR_PROVINCE
+      ORDER BY AVG_RENT_PER_SQFT DESC
+
+  - name: pet_friendly_rentals
+    question: "Show me pet-friendly rental properties with availability"
+    sql: |
+      SELECT r.PROPERTY_NAME, r.DISPLAY_CITY AS CITY,
+             r.DISPLAY_STATE_OR_PROVINCE AS STATE,
+             r.PET_POLICIES,
+             SUM(rut.UNITS_AVAILABLE) AS TOTAL_AVAILABLE,
+             MIN(rut.MIN_RENT) AS LOWEST_RENT,
+             MAX(rut.MAX_RENT) AS HIGHEST_RENT
+      FROM REDFIN_DEMO.ODS.RENTALS r
+      JOIN REDFIN_DEMO.ODS.RENTAL_UNIT_TYPES rut ON r.RENTAL_ID = rut.RENTAL_ID
+      WHERE r.PET_POLICIES IS NOT NULL AND r.PET_POLICIES != 'No Pets'
+      GROUP BY r.PROPERTY_NAME, r.DISPLAY_CITY, r.DISPLAY_STATE_OR_PROVINCE, r.PET_POLICIES
+      ORDER BY TOTAL_AVAILABLE DESC
+
+  - name: yoy_rent_changes
+    question: "Which markets have the biggest year-over-year rent increases?"
+    sql: |
+      SELECT REGION_NAME, STATE_CODE, BEDROOMS,
+             MEDIAN_ASKING_RENT, MEDIAN_ASKING_RENT_YOY,
+             PERIOD_BEGIN
+      FROM REDFIN_DEMO.RA.RENTAL_AGGREGATES
+      WHERE REGION_TYPE = 'city'
+        AND MEDIAN_ASKING_RENT_YOY IS NOT NULL
+      ORDER BY MEDIAN_ASKING_RENT_YOY DESC
+      LIMIT 20

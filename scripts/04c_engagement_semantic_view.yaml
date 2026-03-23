@@ -1,0 +1,322 @@
+name: listing_engagement_view
+description: "Listing engagement and visibility analysis covering page views, saves, shares, contact requests, showings, and visibility profile metrics."
+
+tables:
+  - name: listing_engagement
+    description: "Daily engagement metrics per listing including views, saves, shares, and contact activity."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: LISTING_ENGAGEMENT
+    dimensions:
+      - name: engagement_id
+        description: "Unique engagement record identifier"
+        expr: ENGAGEMENT_ID
+        data_type: NUMBER
+        unique: true
+      - name: eng_listing_id
+        description: "Listing ID this engagement record belongs to"
+        expr: LISTING_ID
+        data_type: NUMBER
+    time_dimensions:
+      - name: event_date
+        synonyms: ["engagement date", "activity date"]
+        description: "Date of the engagement activity"
+        expr: EVENT_DATE
+        data_type: DATE
+    facts:
+      - name: page_views
+        synonyms: ["views", "listing views"]
+        description: "Number of page views for the listing on this date"
+        expr: PAGE_VIEWS
+        data_type: NUMBER
+      - name: saves
+        synonyms: ["favorites", "hearted"]
+        description: "Number of times the listing was saved/favorited"
+        expr: SAVES
+        data_type: NUMBER
+      - name: shares
+        description: "Number of times the listing was shared"
+        expr: SHARES
+        data_type: NUMBER
+      - name: contact_requests
+        synonyms: ["inquiries", "leads"]
+        description: "Number of contact/inquiry requests"
+        expr: CONTACT_REQUESTS
+        data_type: NUMBER
+      - name: virtual_tour_views
+        synonyms: ["tour views", "3D tour views"]
+        description: "Number of virtual tour views"
+        expr: VIRTUAL_TOUR_VIEWS
+        data_type: NUMBER
+      - name: photo_views
+        description: "Number of photo gallery views"
+        expr: PHOTO_VIEWS
+        data_type: NUMBER
+      - name: showing_requests
+        synonyms: ["showings", "tour requests"]
+        description: "Number of showing/tour requests"
+        expr: SHOWING_REQUESTS
+        data_type: NUMBER
+      - name: offers_received
+        synonyms: ["offers"]
+        description: "Number of offers received"
+        expr: OFFERS_RECEIVED
+        data_type: NUMBER
+    metrics:
+      - name: total_page_views
+        synonyms: ["total views"]
+        description: "Total page views across all listings"
+        expr: "SUM(PAGE_VIEWS)"
+      - name: total_saves
+        synonyms: ["total favorites"]
+        description: "Total saves/favorites across all listings"
+        expr: "SUM(SAVES)"
+      - name: total_shares
+        description: "Total shares across all listings"
+        expr: "SUM(SHARES)"
+      - name: total_contact_requests
+        synonyms: ["total leads", "total inquiries"]
+        description: "Total contact requests across all listings"
+        expr: "SUM(CONTACT_REQUESTS)"
+      - name: total_showing_requests
+        description: "Total showing requests"
+        expr: "SUM(SHOWING_REQUESTS)"
+      - name: total_offers
+        description: "Total offers received"
+        expr: "SUM(OFFERS_RECEIVED)"
+      - name: avg_daily_page_views
+        description: "Average daily page views per listing"
+        expr: "AVG(PAGE_VIEWS)"
+      - name: engagement_score
+        description: "Weighted engagement score: views*1 + saves*3 + shares*2 + contacts*5 + showings*10 + offers*20"
+        expr: "SUM(PAGE_VIEWS + SAVES*3 + SHARES*2 + CONTACT_REQUESTS*5 + SHOWING_REQUESTS*10 + OFFERS_RECEIVED*20)"
+      - name: save_to_view_rate
+        synonyms: ["conversion rate"]
+        description: "Rate of saves per page view, indicating listing attractiveness"
+        expr: "ROUND(SUM(SAVES) * 100.0 / NULLIF(SUM(PAGE_VIEWS), 0), 2)"
+      - name: contact_to_view_rate
+        description: "Rate of contact requests per page view"
+        expr: "ROUND(SUM(CONTACT_REQUESTS) * 100.0 / NULLIF(SUM(PAGE_VIEWS), 0), 2)"
+    filters:
+      - name: high_engagement
+        synonyms: ["hot listings"]
+        description: "Listings with above-average engagement (page views > 50 in a day)"
+        expr: "PAGE_VIEWS > 50"
+      - name: has_offers
+        description: "Engagement records with at least one offer"
+        expr: "OFFERS_RECEIVED > 0"
+
+  - name: listings_for_engagement
+    description: "Listing details for joining with engagement data."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: LISTINGS
+    dimensions:
+      - name: le_listing_id
+        description: "Listing ID"
+        expr: LISTING_ID
+        data_type: NUMBER
+        unique: true
+      - name: le_full_address
+        synonyms: ["address"]
+        description: "Full address of the listing"
+        expr: FULL_ADDRESS
+        data_type: VARCHAR
+      - name: le_city
+        synonyms: ["city"]
+        description: "City"
+        expr: CITY
+        data_type: VARCHAR
+        sample_values: ["Seattle", "Portland", "San Francisco", "Los Angeles", "San Diego", "San Jose", "Sacramento", "Oakland"]
+      - name: le_state_code
+        synonyms: ["state"]
+        description: "State code"
+        expr: STATE_CODE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["WA", "OR", "CA"]
+      - name: le_property_type
+        synonyms: ["property type"]
+        description: "Property type"
+        expr: PROPERTY_TYPE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Single Family Residential", "Condo/Co-op", "Townhouse", "Multi-Family (2-4 Unit)", "Manufactured/Mobile"]
+      - name: le_search_status
+        synonyms: ["status"]
+        description: "Listing status"
+        expr: SEARCH_STATUS
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Active", "Pending", "Sold"]
+      - name: le_listing_agent_name
+        synonyms: ["agent"]
+        description: "Listing agent name"
+        expr: LISTING_AGENT_NAME
+        data_type: VARCHAR
+    facts:
+      - name: le_list_price
+        synonyms: ["price"]
+        description: "Listing price"
+        expr: LIST_PRICE
+        data_type: NUMBER
+      - name: le_num_pictures
+        synonyms: ["photos"]
+        description: "Number of listing photos"
+        expr: NUM_PICTURES
+        data_type: NUMBER
+
+  - name: visibility_profiles
+    description: "Visibility profile scores indicating listing completeness and promotion level."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: VISIBILITY_PROFILES
+    dimensions:
+      - name: visibility_profile_id
+        description: "Unique visibility profile identifier"
+        expr: VISIBILITY_PROFILE_ID
+        data_type: NUMBER
+        unique: true
+    facts:
+      - name: days_on_redfin
+        synonyms: ["days listed"]
+        description: "Days the listing has been on Redfin"
+        expr: DAYS_ON_REDFIN
+        data_type: NUMBER
+      - name: cumulative_days_on_redfin
+        description: "Cumulative days on Redfin across all listing periods"
+        expr: CUMULATIVE_DAYS_ON_REDFIN
+        data_type: NUMBER
+      - name: primary_photo_score
+        description: "Quality/completeness score for primary photo (0-100)"
+        expr: PRIMARY_PHOTO
+        data_type: NUMBER
+      - name: all_photos_score
+        description: "Quality/completeness score for all photos (0-100)"
+        expr: ALL_PHOTOS
+        data_type: NUMBER
+      - name: remarks_score
+        description: "Quality score for listing remarks/description (0-100)"
+        expr: REMARKS
+        data_type: NUMBER
+      - name: hot_home_score
+        synonyms: ["hot home"]
+        description: "Hot home designation score (0-100)"
+        expr: HOT_HOME
+        data_type: NUMBER
+      - name: social_sharing_score
+        description: "Social sharing activity score (0-100)"
+        expr: SOCIAL_SHARING
+        data_type: NUMBER
+      - name: open_houses_score
+        description: "Open house activity score (0-100)"
+        expr: OPEN_HOUSES
+        data_type: NUMBER
+      - name: tour_insights_score
+        description: "Tour insights score (0-100)"
+        expr: TOUR_INSIGHTS
+        data_type: NUMBER
+    metrics:
+      - name: avg_primary_photo_score
+        description: "Average primary photo quality score"
+        expr: "AVG(PRIMARY_PHOTO)"
+      - name: avg_all_photos_score
+        description: "Average all photos quality score"
+        expr: "AVG(ALL_PHOTOS)"
+      - name: avg_hot_home_score
+        description: "Average hot home score"
+        expr: "AVG(HOT_HOME)"
+      - name: avg_visibility_score
+        description: "Average overall visibility score across all dimensions"
+        expr: "AVG((PRIMARY_PHOTO + ALL_PHOTOS + REMARKS + HOT_HOME + SOCIAL_SHARING + OPEN_HOUSES + TOUR_INSIGHTS) / 7.0)"
+      - name: pct_hot_homes
+        description: "Percentage of profiles with hot home score above 50"
+        expr: "ROUND(COUNT_IF(HOT_HOME > 50) * 100.0 / NULLIF(COUNT(*), 0), 2)"
+
+relationships:
+  - name: engagement_to_listings
+    left_table: listing_engagement
+    right_table: listings_for_engagement
+    relationship_columns:
+      - left_column: LISTING_ID
+        right_column: LISTING_ID
+
+verified_queries:
+  - name: high_engagement_no_offers
+    question: "Show me listings with the highest engagement but no offers"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT l.LISTING_ID, l.FULL_ADDRESS, l.CITY, l.STATE_CODE,
+             l.LIST_PRICE, l.PROPERTY_TYPE,
+             SUM(e.PAGE_VIEWS) AS TOTAL_VIEWS,
+             SUM(e.SAVES) AS TOTAL_SAVES,
+             SUM(e.SHOWING_REQUESTS) AS TOTAL_SHOWINGS,
+             SUM(e.OFFERS_RECEIVED) AS TOTAL_OFFERS
+      FROM REDFIN_DEMO.ODS.LISTING_ENGAGEMENT e
+      JOIN REDFIN_DEMO.ODS.LISTINGS l ON e.LISTING_ID = l.LISTING_ID
+      GROUP BY l.LISTING_ID, l.FULL_ADDRESS, l.CITY, l.STATE_CODE, l.LIST_PRICE, l.PROPERTY_TYPE
+      HAVING SUM(e.OFFERS_RECEIVED) = 0
+      ORDER BY TOTAL_VIEWS DESC
+      LIMIT 20
+
+  - name: listings_to_promote
+    question: "Identify listings with high engagement that should be promoted more"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT l.LISTING_ID, l.FULL_ADDRESS, l.CITY, l.STATE_CODE, l.LIST_PRICE,
+             SUM(e.PAGE_VIEWS) AS TOTAL_VIEWS,
+             SUM(e.SAVES) AS TOTAL_SAVES,
+             SUM(e.CONTACT_REQUESTS) AS TOTAL_CONTACTS,
+             SUM(e.PAGE_VIEWS + e.SAVES*3 + e.SHARES*2 + e.CONTACT_REQUESTS*5) AS ENGAGEMENT_SCORE
+      FROM REDFIN_DEMO.ODS.LISTING_ENGAGEMENT e
+      JOIN REDFIN_DEMO.ODS.LISTINGS l ON e.LISTING_ID = l.LISTING_ID
+      WHERE l.SEARCH_STATUS = 'Active'
+      GROUP BY l.LISTING_ID, l.FULL_ADDRESS, l.CITY, l.STATE_CODE, l.LIST_PRICE
+      ORDER BY ENGAGEMENT_SCORE DESC
+      LIMIT 20
+
+  - name: most_viewed_with_few_showings
+    question: "Which listings have had the most page views but few showings?"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT l.LISTING_ID, l.FULL_ADDRESS, l.CITY, l.STATE_CODE,
+             l.LIST_PRICE, l.NUM_PICTURES,
+             SUM(e.PAGE_VIEWS) AS TOTAL_VIEWS,
+             SUM(e.SHOWING_REQUESTS) AS TOTAL_SHOWINGS,
+             ROUND(SUM(e.SHOWING_REQUESTS) * 100.0 / NULLIF(SUM(e.PAGE_VIEWS), 0), 2) AS SHOWING_RATE
+      FROM REDFIN_DEMO.ODS.LISTING_ENGAGEMENT e
+      JOIN REDFIN_DEMO.ODS.LISTINGS l ON e.LISTING_ID = l.LISTING_ID
+      GROUP BY l.LISTING_ID, l.FULL_ADDRESS, l.CITY, l.STATE_CODE, l.LIST_PRICE, l.NUM_PICTURES
+      HAVING SUM(e.PAGE_VIEWS) > 100 AND SUM(e.SHOWING_REQUESTS) < 3
+      ORDER BY TOTAL_VIEWS DESC
+      LIMIT 20
+
+  - name: low_photo_quality
+    question: "Which markets have the lowest photo quality scores?"
+    sql: |
+      SELECT l.STATE_CODE, l.CITY,
+             ROUND(AVG(v.PRIMARY_PHOTO), 1) AS AVG_PRIMARY_PHOTO,
+             ROUND(AVG(v.ALL_PHOTOS), 1) AS AVG_ALL_PHOTOS,
+             COUNT(*) AS NUM_LISTINGS
+      FROM REDFIN_DEMO.ODS.LISTINGS l
+      JOIN REDFIN_DEMO.ODS.VISIBILITY_PROFILES v ON l.VISIBILITY_PROFILE_ID = v.VISIBILITY_PROFILE_ID
+      GROUP BY l.STATE_CODE, l.CITY
+      ORDER BY AVG_ALL_PHOTOS ASC
+      LIMIT 20
+
+  - name: engagement_by_property_type
+    question: "What is the average engagement by property type?"
+    sql: |
+      SELECT l.PROPERTY_TYPE,
+             COUNT(DISTINCT l.LISTING_ID) AS NUM_LISTINGS,
+             ROUND(AVG(e.PAGE_VIEWS), 1) AS AVG_DAILY_VIEWS,
+             ROUND(AVG(e.SAVES), 2) AS AVG_DAILY_SAVES,
+             ROUND(AVG(e.CONTACT_REQUESTS), 2) AS AVG_DAILY_CONTACTS,
+             ROUND(SUM(e.SAVES) * 100.0 / NULLIF(SUM(e.PAGE_VIEWS), 0), 2) AS SAVE_RATE
+      FROM REDFIN_DEMO.ODS.LISTING_ENGAGEMENT e
+      JOIN REDFIN_DEMO.ODS.LISTINGS l ON e.LISTING_ID = l.LISTING_ID
+      GROUP BY l.PROPERTY_TYPE
+      ORDER BY AVG_DAILY_VIEWS DESC

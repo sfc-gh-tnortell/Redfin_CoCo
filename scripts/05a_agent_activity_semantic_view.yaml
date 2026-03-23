@@ -1,0 +1,360 @@
+name: AGENT_ACTIVITY_VIEW
+description: "Agent performance and buyer activity analysis covering listing agents, buyers, interactions, email sentiment, propensity to buy, and conversion rates."
+tables:
+  - name: agents
+    description: "Real estate listing agents with profiles, experience, and performance metrics."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: AGENTS
+    primary_key:
+      columns:
+        - AGENT_ID
+    dimensions:
+      - name: agent_id
+        description: "Unique agent identifier"
+        expr: AGENT_ID
+        data_type: NUMBER
+        unique: true
+      - name: agent_name
+        synonyms: ["agent", "listing agent"]
+        description: "Full name of the agent"
+        expr: FULL_NAME
+        data_type: VARCHAR
+      - name: agent_brokerage
+        synonyms: ["brokerage", "firm"]
+        description: "Brokerage the agent works for"
+        expr: BROKERAGE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Redfin", "Keller Williams", "Windermere", "John L. Scott", "Coldwell Banker", "Compass"]
+      - name: agent_specialization
+        synonyms: ["specialty"]
+        description: "Agent specialization area"
+        expr: SPECIALIZATION
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Residential", "Luxury", "First-time Buyers", "Investment Properties", "Condos", "Waterfront", "New Construction", "Relocation"]
+      - name: agent_state
+        synonyms: ["state"]
+        description: "State where agent is licensed"
+        expr: STATE_CODE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["WA", "OR", "CA"]
+      - name: agent_city
+        synonyms: ["city"]
+        description: "City where agent is based"
+        expr: CITY
+        data_type: VARCHAR
+        sample_values: ["Seattle", "Portland", "Los Angeles", "San Francisco", "San Diego", "Sacramento", "Tacoma", "Vancouver"]
+      - name: is_active
+        description: "Whether the agent is currently active"
+        expr: IS_ACTIVE
+        data_type: BOOLEAN
+    facts:
+      - name: years_experience
+        synonyms: ["experience"]
+        description: "Years of real estate experience"
+        expr: YEARS_EXPERIENCE
+        data_type: NUMBER
+      - name: total_active_listings
+        description: "Number of current active listings"
+        expr: TOTAL_ACTIVE_LISTINGS
+        data_type: NUMBER
+      - name: total_sold
+        description: "Total number of sold listings"
+        expr: TOTAL_SOLD
+        data_type: NUMBER
+    metrics:
+      - name: agent_count
+        description: "Total number of agents"
+        expr: "COUNT(DISTINCT AGENT_ID)"
+      - name: avg_experience
+        description: "Average years of experience"
+        expr: "AVG(YEARS_EXPERIENCE)"
+      - name: total_agent_active_listings
+        description: "Total active listings across agents"
+        expr: "SUM(TOTAL_ACTIVE_LISTINGS)"
+      - name: total_agent_sales
+        description: "Total sales across agents"
+        expr: "SUM(TOTAL_SOLD)"
+  - name: buyers
+    description: "Prospective and historical home buyers with preferences and budget."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: BUYERS
+    primary_key:
+      columns:
+        - BUYER_ID
+    dimensions:
+      - name: buyer_id
+        description: "Unique buyer identifier"
+        expr: BUYER_ID
+        data_type: NUMBER
+        unique: true
+      - name: buyer_name
+        synonyms: ["buyer"]
+        description: "Full name of the buyer"
+        expr: FULL_NAME
+        data_type: VARCHAR
+      - name: buyer_type
+        description: "Type of buyer"
+        expr: BUYER_TYPE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["First-time Buyer", "Investor", "Relocating", "Upgrading", "Downsizing"]
+      - name: preferred_state
+        description: "Buyer preferred state"
+        expr: PREFERRED_STATE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["WA", "OR", "CA"]
+      - name: preferred_city
+        description: "Buyer preferred city"
+        expr: PREFERRED_CITY
+        data_type: VARCHAR
+      - name: is_pre_approved
+        synonyms: ["pre-approved"]
+        description: "Whether buyer is pre-approved for a mortgage"
+        expr: IS_PRE_APPROVED
+        data_type: BOOLEAN
+    facts:
+      - name: budget_min
+        description: "Minimum budget"
+        expr: BUDGET_MIN
+        data_type: NUMBER
+      - name: budget_max
+        description: "Maximum budget"
+        expr: BUDGET_MAX
+        data_type: NUMBER
+    metrics:
+      - name: buyer_count
+        description: "Total number of buyers"
+        expr: "COUNT(DISTINCT BUYER_ID)"
+      - name: avg_budget
+        description: "Average buyer budget (max)"
+        expr: "AVG(BUDGET_MAX)"
+  - name: buyer_listing_map
+    description: "Mapping of buyers to listings with interaction summary, offer details, purchase outcome, and ML propensity score."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: BUYER_LISTING_MAP
+    dimensions:
+      - name: blm_buyer_id
+        description: "Buyer ID"
+        expr: BUYER_ID
+        data_type: NUMBER
+      - name: blm_listing_id
+        description: "Listing ID"
+        expr: LISTING_ID
+        data_type: NUMBER
+      - name: blm_agent_id
+        description: "Agent ID for the listing"
+        expr: AGENT_ID
+        data_type: NUMBER
+      - name: made_offer
+        description: "Whether the buyer made an offer"
+        expr: MADE_OFFER
+        data_type: BOOLEAN
+      - name: did_purchase
+        description: "Whether the buyer purchased the listing"
+        expr: DID_PURCHASE
+        data_type: BOOLEAN
+    time_dimensions:
+      - name: first_interaction_date
+        description: "Date of first interaction"
+        expr: FIRST_INTERACTION_DATE
+        data_type: DATE
+      - name: last_interaction_date
+        description: "Date of most recent interaction"
+        expr: LAST_INTERACTION_DATE
+        data_type: DATE
+    facts:
+      - name: num_interactions
+        description: "Total number of interactions"
+        expr: NUM_INTERACTIONS
+        data_type: NUMBER
+      - name: num_emails
+        description: "Number of emails exchanged"
+        expr: NUM_EMAILS
+        data_type: NUMBER
+      - name: num_showings
+        description: "Number of showings attended"
+        expr: NUM_SHOWINGS
+        data_type: NUMBER
+      - name: offer_amount
+        description: "Offer amount submitted"
+        expr: OFFER_AMOUNT
+        data_type: NUMBER
+      - name: propensity_score
+        synonyms: ["propensity to buy", "buy probability", "likelihood to buy"]
+        description: "ML-predicted probability that the buyer will purchase this listing (0 to 1)"
+        expr: PROPENSITY_SCORE
+        data_type: FLOAT
+    metrics:
+      - name: total_buyer_listing_pairs
+        description: "Total buyer-listing relationships"
+        expr: "COUNT(*)"
+      - name: conversion_rate
+        synonyms: ["close rate"]
+        description: "Percentage of buyer-listing pairs that resulted in purchase"
+        expr: "COUNT_IF(DID_PURCHASE) / NULLIF(COUNT(*), 0) * 100"
+      - name: offer_rate
+        description: "Percentage of pairs where buyer made offer"
+        expr: "COUNT_IF(MADE_OFFER) / NULLIF(COUNT(*), 0) * 100"
+      - name: avg_propensity
+        description: "Average propensity score"
+        expr: "AVG(PROPENSITY_SCORE)"
+      - name: high_propensity_count
+        description: "Number of buyer-listing pairs with propensity > 0.5"
+        expr: "COUNT_IF(PROPENSITY_SCORE > 0.5)"
+  - name: buyer_listing_activity
+    description: "Individual buyer interaction events with listings including emails, showings, clicks, offers, and sentiment scores."
+    base_table:
+      database: REDFIN_DEMO
+      schema: ODS
+      table: BUYER_LISTING_ACTIVITY
+    dimensions:
+      - name: activity_id
+        description: "Unique activity event ID"
+        expr: ACTIVITY_ID
+        data_type: NUMBER
+        unique: true
+      - name: bla_buyer_id
+        description: "Buyer ID"
+        expr: BUYER_ID
+        data_type: NUMBER
+      - name: bla_listing_id
+        description: "Listing ID"
+        expr: LISTING_ID
+        data_type: NUMBER
+      - name: bla_agent_id
+        description: "Agent ID"
+        expr: AGENT_ID
+        data_type: NUMBER
+      - name: activity_type
+        synonyms: ["event type", "interaction type"]
+        description: "Type of buyer activity"
+        expr: ACTIVITY_TYPE
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["email", "showing", "click", "save", "offer", "inquiry", "open_house_visit", "virtual_tour"]
+    time_dimensions:
+      - name: activity_date
+        synonyms: ["event date"]
+        description: "Date of the activity"
+        expr: ACTIVITY_DATE
+        data_type: DATE
+    facts:
+      - name: email_sentiment_score
+        synonyms: ["sentiment", "email sentiment"]
+        description: "Sentiment score of email body from -1 (negative) to 1 (positive)"
+        expr: EMAIL_SENTIMENT_SCORE
+        data_type: FLOAT
+      - name: offer_amount_activity
+        description: "Offer amount if activity is an offer"
+        expr: OFFER_AMOUNT
+        data_type: NUMBER
+    metrics:
+      - name: total_activities
+        description: "Total activity events"
+        expr: "COUNT(*)"
+      - name: total_emails
+        description: "Total emails"
+        expr: "COUNT_IF(ACTIVITY_TYPE = 'email')"
+      - name: total_showings
+        description: "Total showings"
+        expr: "COUNT_IF(ACTIVITY_TYPE = 'showing')"
+      - name: total_offers
+        synonyms: ["offer count"]
+        description: "Total offers submitted"
+        expr: "COUNT_IF(ACTIVITY_TYPE = 'offer')"
+      - name: avg_email_sentiment
+        description: "Average email sentiment score"
+        expr: "AVG(CASE WHEN ACTIVITY_TYPE = 'email' THEN EMAIL_SENTIMENT_SCORE END)"
+    filters:
+      - name: emails_only
+        description: "Only email activities"
+        expr: "ACTIVITY_TYPE = 'email'"
+      - name: positive_sentiment
+        description: "Emails with positive sentiment"
+        expr: "ACTIVITY_TYPE = 'email' AND EMAIL_SENTIMENT_SCORE > 0.3"
+      - name: negative_sentiment
+        description: "Emails with negative sentiment"
+        expr: "ACTIVITY_TYPE = 'email' AND EMAIL_SENTIMENT_SCORE < -0.3"
+relationships:
+  - name: map_to_agents
+    left_table: buyer_listing_map
+    right_table: agents
+    relationship_columns:
+      - left_column: AGENT_ID
+        right_column: AGENT_ID
+  - name: map_to_buyers
+    left_table: buyer_listing_map
+    right_table: buyers
+    relationship_columns:
+      - left_column: BUYER_ID
+        right_column: BUYER_ID
+  - name: activity_to_agents
+    left_table: buyer_listing_activity
+    right_table: agents
+    relationship_columns:
+      - left_column: AGENT_ID
+        right_column: AGENT_ID
+  - name: activity_to_buyers
+    left_table: buyer_listing_activity
+    right_table: buyers
+    relationship_columns:
+      - left_column: BUYER_ID
+        right_column: BUYER_ID
+verified_queries:
+  - name: agents_by_state
+    question: "Who are the listing agents attached to the active listings in Oregon?"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT a.FULL_NAME AS AGENT_NAME, a.BROKERAGE, a.CITY, a.YEARS_EXPERIENCE,
+             a.TOTAL_ACTIVE_LISTINGS, a.TOTAL_SOLD
+      FROM REDFIN_DEMO.ODS.AGENTS a
+      WHERE a.STATE_CODE = 'OR' AND a.IS_ACTIVE = TRUE AND a.TOTAL_ACTIVE_LISTINGS > 0
+      ORDER BY a.TOTAL_ACTIVE_LISTINGS DESC
+  - name: agent_conversion_rate
+    question: "What agents have the most customer activity and what is their overall conversion rate for sales?"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT a.FULL_NAME AS AGENT_NAME, a.BROKERAGE, a.STATE_CODE,
+             COUNT(DISTINCT blm.BUYER_ID) AS UNIQUE_BUYERS,
+             COUNT(*) AS TOTAL_INTERACTIONS,
+             COUNT_IF(blm.DID_PURCHASE) AS PURCHASES,
+             ROUND(COUNT_IF(blm.DID_PURCHASE) / NULLIF(COUNT(*), 0) * 100, 2) AS CONVERSION_RATE_PCT,
+             ROUND(AVG(blm.PROPENSITY_SCORE), 4) AS AVG_PROPENSITY
+      FROM REDFIN_DEMO.ODS.BUYER_LISTING_MAP blm
+      JOIN REDFIN_DEMO.ODS.AGENTS a ON a.AGENT_ID = blm.AGENT_ID
+      GROUP BY a.FULL_NAME, a.BROKERAGE, a.STATE_CODE
+      ORDER BY TOTAL_INTERACTIONS DESC
+      LIMIT 20
+  - name: high_propensity_buyers
+    question: "Which buyers have the highest propensity to buy?"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT b.FULL_NAME AS BUYER_NAME, b.BUYER_TYPE, b.PREFERRED_STATE, b.PREFERRED_CITY,
+             blm.LISTING_ID, blm.PROPENSITY_SCORE, blm.NUM_INTERACTIONS, blm.MADE_OFFER
+      FROM REDFIN_DEMO.ODS.BUYER_LISTING_MAP blm
+      JOIN REDFIN_DEMO.ODS.BUYERS b ON b.BUYER_ID = blm.BUYER_ID
+      WHERE blm.PROPENSITY_SCORE > 0.5
+      ORDER BY blm.PROPENSITY_SCORE DESC
+      LIMIT 20
+  - name: sentiment_by_agent
+    question: "What is the average email sentiment for each agent?"
+    sql: |
+      SELECT a.FULL_NAME AS AGENT_NAME, a.BROKERAGE,
+             COUNT_IF(bla.ACTIVITY_TYPE = 'email') AS TOTAL_EMAILS,
+             ROUND(AVG(CASE WHEN bla.ACTIVITY_TYPE = 'email' THEN bla.EMAIL_SENTIMENT_SCORE END), 3) AS AVG_SENTIMENT
+      FROM REDFIN_DEMO.ODS.BUYER_LISTING_ACTIVITY bla
+      JOIN REDFIN_DEMO.ODS.AGENTS a ON a.AGENT_ID = bla.AGENT_ID
+      GROUP BY a.FULL_NAME, a.BROKERAGE
+      HAVING TOTAL_EMAILS > 5
+      ORDER BY AVG_SENTIMENT DESC
+      LIMIT 20

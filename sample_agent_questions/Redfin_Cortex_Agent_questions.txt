@@ -1,0 +1,46 @@
+﻿What ZIP codes and cities have seen the largest changes in listings on the market over the last month?
+
+
+Where are our most stale listings (listings that spend the most time on the market)?  Are there any patterns in the data that suggest why some listings are more stale than others?
+
+
+What's the average price per square foot by neighborhood in Seattle over the past 6 months?
+
+
+Which zip codes have seen the largest price increases/decreases this quarter?
+
+
+Show me homes that reduced their price by more than 10% in the last 30 days
+
+
+What's the correlation between time on market and final sale price in our top 10 markets?
+
+
+Compare our listing prices vs. market comps for properties listed in the last week
+
+
+* How many active listings do we have by property type and market?
+* What's our average time on market compared to last year by region?
+* Which listings have been active for over 90 days and need price adjustments?
+* Show me inventory turnover rates by market and property type
+* What percentage of our listings have had virtual tours added?
+What's the total value of listings that closed this month vs. same month last year?
+Which agents have the most active listings and what's their average time to close?
+Calculate potential commission revenue from listings in contract
+What's the average days on market for properties that sold above asking price?
+Show me listings with the highest engagement but no offers
+Which neighborhoods have the highest concentration of luxury listings (>$2M)?
+What amenities are most common in homes that sell within 14 days?
+Compare rental yield rates across our top rental markets
+Which markets have the best rental vs. buy price ratios?
+Show me emerging neighborhoods with increasing listing activity
+What property features correlate with fastest sales in each market?
+Which listings have had the most price views but few showings?
+What's the average bedroom/bathroom configuration for homes selling fastest?
+Identify listings with high engagement that should be promoted more
+What percentage of listings have updated photos in the last 30 days?
+Which listings need attention due to incomplete data or missing photos?
+Show me all properties with upcoming price reduction recommendations
+What's our listing-to-contract conversion rate by agent and market?
+Identify duplicate or stale listings that need cleanup
+Which markets have the lowest photo quality scores?
